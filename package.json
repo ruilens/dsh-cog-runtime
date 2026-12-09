@@ -1,19 +1,29 @@
 {
   "name": "dsh-cog-runtime",
-  "version": "0.1.0",
-  "description": "Cognitive runtime for DSH: task graph, evidence ledger, decision log. Makes fake completion impossible.",
+  "version": "0.6.1",
+  "description": "Cognitive runtime for DSH: task graph, evidence ledger, decision log. The runtime executes the evidence itself, so fake completion is refused.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "files": [
     "src",
     "cordis.patch.yml",
     "dsh.plugin.json",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "locale",
+    "icon.svg",
+    "docs"
   ],
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/accept.mjs",
+    "test:live": "node test/live.mjs"
+  },
   "engines": {
     "node": ">=24.9.0",
     "dsh": ">=0.2.2-rc.1"
@@ -37,5 +47,6 @@
     "task-graph",
     "evidence",
     "cognitive-runtime"
-  ]
+  ],
+  "icon": "./icon.svg"
 }

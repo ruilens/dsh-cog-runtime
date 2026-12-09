@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Cognitive runtime",
+    "description": "Task graph, evidence ledger and decision log. Refuses to mark a task done without verifiable evidence.",
+    "detail": "docs/DETAIL.md"
+  }
+}

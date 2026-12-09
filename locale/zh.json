@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "认知运行时",
+    "description": "任务图、证据账、决策账；没有可核验证据时，拒绝把任务标记为完成。",
+    "detail": "docs/DETAIL.md"
+  }
+}
