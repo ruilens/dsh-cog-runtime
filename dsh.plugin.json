@@ -1,6 +1,6 @@
 {
   "id": "dsh-external/dsh-cog-runtime",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "main": "./src/index.js",
   "description": "Cognitive runtime: task graph + evidence ledger + decision log; executes the evidence itself and refuses completion without it.",
   "engines": { "dsh": ">=0.2.2-rc.1" },

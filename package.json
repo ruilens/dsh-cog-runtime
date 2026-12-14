@@ -1,6 +1,6 @@
 {
   "name": "dsh-cog-runtime",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Cognitive runtime for DSH: task graph, evidence ledger, decision log. The runtime executes the evidence itself, so fake completion is refused.",
   "type": "module",
   "main": "src/index.js",

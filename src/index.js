@@ -781,21 +781,30 @@ const textOutput = {
   render: (_args, value) => [{ type: 'text', text: String(value) }],
 }
 
+// tools.register receives JSON Schema directly. DSH projects it unchanged.
+function objectSchema(properties, required = []) {
+  return { type: 'object', properties, required, additionalProperties: false }
+}
+
 const NODE_ITEMS = {
   type: 'object',
+  additionalProperties: false,
+  required: ['id', 'goal', 'accept'],
   properties: {
-    id: { type: 'string', required: true, description: 'Unique node id.' },
-    goal: { type: 'string', required: true, description: 'What this node must achieve.' },
-    accept: { type: 'string', required: true, description: 'Machine-checkable acceptance criterion.' },
+    id: { type: 'string', description: 'Unique node id.' },
+    goal: { type: 'string', description: 'What this node must achieve.' },
+    accept: { type: 'string', description: 'Machine-checkable acceptance criterion.' },
     verify: { type: 'string', description: 'Optional shell command the runtime runs on completion; must exit 0.' },
   },
 }
 
 const EVIDENCE_ITEMS = {
   type: 'object',
+  additionalProperties: false,
+  required: ['type', 'ref'],
   properties: {
-    type: { type: 'string', required: true, description: 'One of: file, command, test.' },
-    ref: { type: 'string', required: true, description: 'Workspace file path, or a command the runtime will execute.' },
+    type: { type: 'string', description: 'One of: file, command, test.' },
+    ref: { type: 'string', description: 'Workspace file path, or a command the runtime will execute.' },
     exitCode: { type: 'integer', description: 'Optional; if given must be 0. The runtime executes command/test evidence itself.' },
     note: { type: 'string', description: 'Optional short note.' },
   },
@@ -806,10 +815,10 @@ export function apply(ctx) {
     name: 'cog_plan',
     description:
       'Create or extend the task graph. Every node MUST carry a machine-checkable acceptance criterion (accept); nodes without one are rejected. A node may also declare a verify command that the runtime runs on completion.',
-    parameters: {
-      nodes: { type: 'array', required: true, description: 'Task nodes.', items: NODE_ITEMS },
-      budget: { type: 'object', description: 'Optional {maxAttemptsPerNode} (default 5).' },
-    },
+    parameters: objectSchema({
+      nodes: { type: 'array', description: 'Task nodes.', items: NODE_ITEMS },
+      budget: { ...objectSchema({ maxAttemptsPerNode: { type: 'integer' } }), description: 'Optional {maxAttemptsPerNode} (default 5).' },
+    }, ['nodes']),
     output: textOutput,
     async execute(args, exec) {
       const cwd = cwdOf(exec)
@@ -821,7 +830,7 @@ export function apply(ctx) {
   ctx.tools.register({
     name: 'cog_status',
     description: 'Show the task graph: node id, status, failures, verify flag, and whether a strategy change is required.',
-    parameters: {},
+    parameters: objectSchema({}),
     output: textOutput,
     async execute(_args, exec) {
       return cogStatus(cwdOf(exec))
@@ -832,7 +841,7 @@ export function apply(ctx) {
     name: 'cog_resume',
     description:
       'Resume after a restart: list open nodes with their acceptance criteria and verify commands, plus the last few decisions. Call this at the start of a new session.',
-    parameters: {},
+    parameters: objectSchema({}),
     output: textOutput,
     async execute(_args, exec) {
       return cogResume(cwdOf(exec))
@@ -843,11 +852,11 @@ export function apply(ctx) {
     name: 'cog_done',
     description:
       'Mark a node done. Evidence must be verifiable: a regular file inside the workspace, or a command/test the runtime executes itself (it is NOT trusted to just report exitCode 0). If the node declares a verify command, the runtime runs that too.',
-    parameters: {
-      id: { type: 'string', required: true, description: 'Node id.' },
-      evidence: { type: 'array', required: true, description: 'Evidence items.', items: EVIDENCE_ITEMS },
+    parameters: objectSchema({
+      id: { type: 'string', description: 'Node id.' },
+      evidence: { type: 'array', description: 'Evidence items.', items: EVIDENCE_ITEMS },
       owner: { type: 'string', description: 'Owner identity if the node is claimed.' },
-    },
+    }, ['id', 'evidence']),
     output: textOutput,
     async execute(args, exec) {
       return cogDone(cwdOf(exec), args?.id, args?.evidence, args?.owner)
@@ -858,11 +867,11 @@ export function apply(ctx) {
     name: 'cog_fail',
     description:
       'Record a failed attempt. After two failures the node requires a strategy change; when the attempt budget is exhausted the node is blocked automatically.',
-    parameters: {
-      id: { type: 'string', required: true, description: 'Node id.' },
-      reason: { type: 'string', required: true, description: 'What failed and why.' },
+    parameters: objectSchema({
+      id: { type: 'string', description: 'Node id.' },
+      reason: { type: 'string', description: 'What failed and why.' },
       owner: { type: 'string', description: 'Owner identity if the node is claimed.' },
-    },
+    }, ['id', 'reason']),
     output: textOutput,
     async execute(args, exec) {
       return cogFail(cwdOf(exec), args?.id, args?.reason, args?.owner)
@@ -873,11 +882,11 @@ export function apply(ctx) {
     name: 'cog_replan',
     description:
       'Record a different approach for a node that failed twice. Clears the strategy-change requirement and allows cog_done again.',
-    parameters: {
-      id: { type: 'string', required: true, description: 'Node id.' },
-      approach: { type: 'string', required: true, description: 'The different approach, concretely.' },
+    parameters: objectSchema({
+      id: { type: 'string', description: 'Node id.' },
+      approach: { type: 'string', description: 'The different approach, concretely.' },
       owner: { type: 'string', description: 'Owner identity if the node is claimed.' },
-    },
+    }, ['id', 'approach']),
     output: textOutput,
     async execute(args, exec) {
       return cogReplan(cwdOf(exec), args?.id, args?.approach, args?.owner)
@@ -888,11 +897,11 @@ export function apply(ctx) {
     name: 'cog_block',
     description:
       'Mark a node blocked and hand it back honestly. Use this instead of pretending completion when the acceptance criterion cannot be met.',
-    parameters: {
-      id: { type: 'string', required: true, description: 'Node id.' },
-      reason: { type: 'string', required: true, description: 'Why it cannot be completed.' },
+    parameters: objectSchema({
+      id: { type: 'string', description: 'Node id.' },
+      reason: { type: 'string', description: 'Why it cannot be completed.' },
       owner: { type: 'string', description: 'Owner identity if the node is claimed.' },
-    },
+    }, ['id', 'reason']),
     output: textOutput,
     async execute(args, exec) {
       return cogBlock(cwdOf(exec), args?.id, args?.reason, args?.owner)
@@ -903,11 +912,11 @@ export function apply(ctx) {
     name: 'cog_claim',
     description:
       'Claim a node before working on it. Fails if another owner holds an unexpired lease; an expired lease can be taken over. This is the single-ownership rule for multiple workers.',
-    parameters: {
-      id: { type: 'string', required: true, description: 'Node id.' },
+    parameters: objectSchema({
+      id: { type: 'string', description: 'Node id.' },
       owner: { type: 'string', description: 'Worker identity. Defaults to the session id.' },
       leaseMs: { type: 'integer', description: 'Lease duration in milliseconds (default 600000).' },
-    },
+    }, ['id']),
     output: textOutput,
     async execute(args, exec) {
       return cogClaim(cwdOf(exec), args?.id, ownerOf(exec, args?.owner), args?.leaseMs)
@@ -917,10 +926,10 @@ export function apply(ctx) {
   ctx.tools.register({
     name: 'cog_release',
     description: 'Release a claimed node. Only the holder (or an unowned node) can be released.',
-    parameters: {
-      id: { type: 'string', required: true, description: 'Node id.' },
+    parameters: objectSchema({
+      id: { type: 'string', description: 'Node id.' },
       owner: { type: 'string', description: 'Worker identity. Defaults to the session id.' },
-    },
+    }, ['id']),
     output: textOutput,
     async execute(args, exec) {
       return cogRelease(cwdOf(exec), args?.id, ownerOf(exec, args?.owner))
@@ -931,12 +940,12 @@ export function apply(ctx) {
     name: 'cog_post',
     description:
       'Post a message to the shared blackboard so other workers can read it. Append-only; use it instead of chatting between agents.',
-    parameters: {
-      topic: { type: 'string', required: true, description: 'Thread/topic key.' },
-      text: { type: 'string', required: true, description: 'Message text.' },
+    parameters: objectSchema({
+      topic: { type: 'string', description: 'Thread/topic key.' },
+      text: { type: 'string', description: 'Message text.' },
       ref: { type: 'string', description: 'Optional artifact reference (file path, URL, node id).' },
       owner: { type: 'string', description: 'Worker identity. Defaults to the session id.' },
-    },
+    }, ['topic', 'text']),
     output: textOutput,
     async execute(args, exec) {
       return cogPost(cwdOf(exec), args?.topic, args?.text, ownerOf(exec, args?.owner), args?.ref)
@@ -946,10 +955,10 @@ export function apply(ctx) {
   ctx.tools.register({
     name: 'cog_read',
     description: 'Read blackboard messages, optionally filtered by topic. Returns the most recent first-limit entries.',
-    parameters: {
+    parameters: objectSchema({
       topic: { type: 'string', description: 'Optional topic filter.' },
       limit: { type: 'integer', description: 'Max messages (default 50).' },
-    },
+    }),
     output: textOutput,
     async execute(args, exec) {
       return cogRead(cwdOf(exec), args?.topic, args?.limit)
@@ -960,9 +969,9 @@ export function apply(ctx) {
     name: 'cog_export_contract',
     description:
       'Export the current task graph as a contract draft for a human to review. Refuses to overwrite an existing file. Move the reviewed file to the machine-level contract directory and reference it from .cog/contract.json.',
-    parameters: {
+    parameters: objectSchema({
       outPath: { type: 'string', description: 'Optional output path (default .cog/contract.export.json).' },
-    },
+    }),
     output: textOutput,
     async execute(args, exec) {
       return cogExportContract(cwdOf(exec), args?.outPath)

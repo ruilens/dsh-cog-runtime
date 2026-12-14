@@ -1,8 +1,6 @@
-# 提交到 awesome-dsh-plugin 时，把这个文件放到
-# data/plugins/ruilens__dsh-cog-runtime.yml
 url: https://github.com/ruilens/dsh-cog-runtime
 name: ruilens/dsh-cog-runtime
 category: agi
 description:
-  en: A cognitive runtime for DSH that refuses to mark a task done without verifiable evidence.
-  zh: 让 DSH 在缺少可核验证据时无法把任务标记为完成的认知运行时。
+  en: Tracks task dependencies, evidence and decisions in the workspace. It checks files and runs verification commands locally before marking tasks complete.
+  zh: 在工作区记录任务依赖、证据和决策，标记任务完成前会核对文件或在本机执行验证命令。

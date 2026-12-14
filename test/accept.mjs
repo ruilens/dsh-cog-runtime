@@ -278,7 +278,7 @@ test('plan output and status carry the contract path', async () => {
   assert.match(out, /contract=.*\.json/)
   assert.match(cogStatus(d), /contract ok/)
   const st = JSON.parse(fs.readFileSync(path.join(d, '.cog', 'task.json'), 'utf8'))
-  assert.equal(st.contractPath, f)
+  assert.equal(st.contractPath, fs.realpathSync.native(f))
 })
 
 // runner

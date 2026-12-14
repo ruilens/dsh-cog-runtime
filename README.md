@@ -1,11 +1,12 @@
 # dsh-cog-runtime
 
-DSH 认知运行时（v0.6.1）。**目标：让"假装完成"成为不可能的状态。**
+DSH 认知运行时（v0.6.2）。**目标：让"假装完成"成为不可能的状态。**
 
 它不是记忆插件、也不是编排提示词，而是给 Agent 的工作过程加上可核验的持久记录，并用代码强制三条规则。
 
 当前版本要点：
 
+- **0.6.2**：工具参数改用 DSH 0.3 支持的标准 JSON Schema，明确必填字段与嵌套对象结构。
 - **0.6**：验收条件不再默认由 agent 自己写——优先取契约，其次人点的批准卡，最后才是标记 `unreviewed` 的 agent 条件；节点带 `acceptDigest`，事后改动可检测。
 - **0.5**：`command` / `test` 证据不再采信调用方自报的 `exitCode`，**由运行时亲自执行**；`file` 证据必须是工作区内的普通文件（拒绝目录和软链/junction 逃逸）；`task.json` 原子写、损坏时拒绝静默重置；写操作带跨进程锁。
 - **0.6.1**：真实路径统一走 `fs.realpathSync.native`，修掉 Windows junction 可绕过工作区/契约目录边界的漏洞。
@@ -65,7 +66,15 @@ cd <你的工作目录>
 dsh --profile cog "你的任务"
 ```
 
-装到别的 profile：
+安装 0.6.2 发布包（将 PROFILE 换成目标配置名）
+
+```bash
+dsh plugin --profile PROFILE add https://github.com/ruilens/dsh-cog-runtime/releases/download/v0.6.2/dsh-cog-runtime-0.6.2.tgz
+```
+
+仅在可信工作区使用。插件会在本机执行用于核验证据的命令。
+
+从本地源码安装到其他 profile：
 
 ```bash
 dsh plugin --profile <name> add "link:<repo-path>"
@@ -119,6 +128,7 @@ npm run test:live # 7 项真实子进程（verify 真实退出码、命令副作
 | v0.4 | 真实长任务验证（年报章节分析，见 `~/cog-real-task/REPORT.md`） |
 | v0.5 | 证据自执行、状态原子写与损坏保护、所有权覆盖 replan/block、预算边界、拒绝留痕、跨进程写锁 |
 | v0.6 | 契约 + 三档模式 + `acceptDigest` + verify lint |
+| v0.6.2 | 适配 DSH 0.3 工具参数校验 |
 | v0.6.1 | junction 逃逸修复（`realpathSync.native`）、契约路径进计划输出 |
 
 ## 变更记录
